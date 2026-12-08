@@ -8,10 +8,10 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-APP_ID = "mon-app"  # identifiant : minuscules, chiffres et tirets ; c'est aussi l'id dans le catalogue de Studio Dock
-APP_NAME = "Mon app"  # nom affiché (en-tête, Studio Dock)
-EXE_NAME = "MonApp"  # nom du programme : MonApp.exe, sans espace ni version
-DEFAULT_PORT = 8090  # port réservé à l'app ; deux apps de la suite n'ont jamais le même
+APP_ID = "logbook"  # identifiant : minuscules, chiffres et tirets ; c'est aussi l'id dans le catalogue de Studio Dock
+APP_NAME = "LogBook"  # nom affiché (en-tête, Studio Dock)
+EXE_NAME = "LogBook"  # nom du programme : MonApp.exe, sans espace ni version
+DEFAULT_PORT = 8170  # port réservé à l'app ; deux apps de la suite n'ont jamais le même
 
 
 def _racine() -> Path:

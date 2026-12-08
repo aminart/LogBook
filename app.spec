@@ -4,7 +4,7 @@ import os
 import sys
 from pathlib import Path
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 sys.path.insert(0, os.path.join(SPECPATH, "backend"))
 from app_info import APP_NAME, EXE_NAME  # noqa: E402
@@ -35,8 +35,10 @@ else:
 a = Analysis(
     [os.path.join(SPECPATH, "backend", "launcher.py")],
     pathex=[os.path.join(SPECPATH, "backend")],
-    datas=[(os.path.join(SPECPATH, "frontend", "dist"), "interface"), (os.path.join(SPECPATH, "VERSION"), ".")],
-    hiddenimports=collect_submodules("uvicorn"),
+    datas=[(os.path.join(SPECPATH, "frontend", "dist"), "interface"), (os.path.join(SPECPATH, "VERSION"), ".")]
+    + collect_data_files("docx") + collect_data_files("extract_msg"),
+    # Lecture des fichiers importés : mails Outlook (.msg), PDF, Word
+    hiddenimports=collect_submodules("uvicorn") + collect_submodules("extract_msg") + ["multipart", "pypdf", "docx"],
     excludes=["tkinter", "matplotlib", "IPython", "numpy", "pandas"],
 )
 pyz = PYZ(a.pure)
