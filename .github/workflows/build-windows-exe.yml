@@ -1,0 +1,127 @@
+name: Build Windows exe
+
+# Fabrique LogBook.exe sur une machine Windows de GitHub :
+# - à la main (onglet Actions) : l'exe est disponible en artefact « LogBook-windows » ;
+# - à chaque release (workflow Release, ou release publiée à la main) : l'exe et un zip sont joints à la release
+#   (LogBook-X.Y.Z.exe, LogBook-X.Y.Z-windows.zip). Le tag doit correspondre au fichier VERSION.
+# Pas de fabrication à chaque push, pour économiser les minutes d'Actions.
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: version
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "LogBook $version"
+          tag="${{ inputs.tag || github.event.release.tag_name }}"
+          if [ -n "$tag" ] && [ "$tag" != "v$version" ]; then
+            echo "::error::Le tag $tag ne correspond pas au fichier VERSION ($version). Lancer scripts/bump_version.py avant la release."
+            exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Interface
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Exécutable
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt pyinstaller
+          pyinstaller --noconfirm app.spec
+
+      - name: Vérification
+        run: |
+          ./dist/LogBook.exe --version
+          LOGBOOK_DATA="$RUNNER_TEMP/logbook" ./dist/LogBook.exe --port 8170 --no-browser &
+          for i in $(seq 90); do
+            if curl -sf http://127.0.0.1:8170/health > health.json; then
+              cat health.json; echo
+              grep -q '"app": *"logbook"' health.json || { echo "::error::Identifiant inattendu"; exit 1; }
+              grep -q '"version": *"${{ steps.version.outputs.version }}"' health.json || { echo "::error::Version inattendue"; exit 1; }
+              curl -sf http://127.0.0.1:8170/ | grep -q '<title>LogBook</title>' || { echo "::error::Interface absente"; exit 1; }
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::L'exe ne répond pas sur /health"
+          exit 1
+
+      - name: Vérification de la lecture des documents dans l'exe
+        run: |
+          python -m pip install python-docx
+          python - <<'PY'
+          import io, json, urllib.request
+          from email.message import EmailMessage
+          from docx import Document
+
+          base = "http://127.0.0.1:8170"
+          def appel(chemin, donnees=None, entetes=None):
+              req = urllib.request.Request(base + chemin, donnees, entetes or {})
+              return json.load(urllib.request.urlopen(req, timeout=60))
+
+          projet = appel("/api/projets", json.dumps({"nom": "Vérification"}).encode(), {"Content-Type": "application/json"})
+          doc = Document(); doc.add_paragraph("Décision : la 0.5 sort sur Windows seulement.")
+          word = io.BytesIO(); doc.save(word)
+          mail = EmailMessage(); mail["Subject"] = "Essai"; mail.set_content("Décision : on garde Windows.")
+          for nom, contenu in (("essai.docx", word.getvalue()), ("essai.eml", mail.as_bytes())):
+              limite = "----logbook"
+              corps = (f"--{limite}\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"{nom}\"\r\n"
+                       f"Content-Type: application/octet-stream\r\n\r\n").encode() + contenu + f"\r\n--{limite}--\r\n".encode()
+              r = appel(f"/api/projets/{projet['id']}/analyser", corps, {"Content-Type": f"multipart/form-data; boundary={limite}"})
+              assert "Windows" in r["document"]["texte"], r
+              print(f"{nom} lu par l'exe : {r['document']['titre']}")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LogBook-windows
+          path: dist/LogBook.exe
+          if-no-files-found: error
+
+      - name: Joindre l'exe et le zip à la release
+        if: inputs.tag != '' || github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="LogBook-${{ steps.version.outputs.version }}.exe"
+          cp dist/LogBook.exe "dist/$name"
+          base="LogBook-${{ steps.version.outputs.version }}-windows"
+          mkdir -p "dist/zip/$base"
+          cp dist/LogBook.exe CHANGELOG.md README.md icone/app.svg "dist/zip/$base/"
+          (cd dist/zip && python -m zipfile -c "../$base.zip" "$base")
+          gh release upload "${{ inputs.tag || github.event.release.tag_name }}" "dist/$name" "dist/$base.zip" --clobber
