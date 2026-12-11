@@ -7,3 +7,5 @@ frontend/dist/
 *.spec.bak
 .pytest_cache/
 *.tsbuildinfo
+.env
+*.sqlite3

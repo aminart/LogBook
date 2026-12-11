@@ -1,38 +1,33 @@
-# Modèle d'app de la suite Studio Dock
+# LogBook
 
-Point de départ d'une nouvelle app de la suite (SpecGen, AuditErgo, DocAnalyser…). Ce modèle contient déjà :
+Le journal de bord de vos projets : déposez vos mails et comptes rendus, l'IA y repère les **décisions** et les
+**points ouverts**, vous validez. Vous retrouvez ensuite ce qui a été décidé, quand et pourquoi, avec le passage du
+document qui le dit.
 
-- **Night Navy**, le design system commun : couleurs claires et sombres, en-tête de la suite, boutons, champs,
-  cases à cocher ;
-- **le contrat de Studio Dock** : lancement avec `--port` et `--no-browser`, réponse sur `/health`, arrêt propre ;
-  l'app se lance, s'affiche et s'arrête depuis le portail sans rien ajouter ;
-- **le modèle d'IA de Studio Dock** : l'app lit celui que l'équipe a réglé dans Réglages › Modèles d'IA ;
-- **la fabrication du .exe** (PyInstaller) et une icône provisoire dans le style de la suite.
+App de la suite Studio Dock (design system Night Navy, contrat du portail, modèle d'IA réglé dans Studio Dock).
+Usage personnel : les données restent sur le poste.
 
-Une petite page d'exemple (« Analyser un texte ») montre les composants en action : remplacez-la par votre app.
+## Ce que fait l'app
 
-Guide complet des règles de la suite : document « Faire une app de la suite Studio Dock ».
+- **Un écran, le journal du projet** : les points du plus récent au plus ancien, regroupés par jour. Une barre filtre
+  le journal (mot, nom, document), un choix Tout / Décisions / Points ouverts, une case pour masquer les éléments clos.
+- **Deux types de points** : *Décision* (ce qui a été tranché) et *Point ouvert* (question en suspens, point de
+  vigilance).
+- **Ajouter un document** (panneau à droite) : mail Outlook (.msg), mail (.eml), PDF, Word (.docx), Markdown, texte, ou
+  un texte collé. L'IA propose des points déjà cochés ; on décoche ce qui est faux, on corrige le texte, on choisit le
+  type. Sans modèle d'IA réglé, le document est lu et on ajoute les points à la main.
+- **Liens entre points** : une nouvelle décision peut **remplacer** une décision en vigueur (l'ancienne est barrée) ou
+  **trancher** un point ouvert (il passe en gris, avec une coche). L'IA les propose à l'ajout d'un document ; on peut
+  aussi trancher un point à la main depuis sa fiche, ou le **clore sans décision** avec une raison.
+- **Fiche d'un point** (panneau à droite) : texte, date, source, extrait surligné, liens vers ce qu'il remplace ou
+  tranche, ouverture du document complet au bon endroit. Modifier ou supprimer un point saisi par erreur.
+- **Plusieurs projets** : choix dans l'en-tête, « + Nouveau projet… » (un nom suffit).
 
-## En 5 étapes
+Rien n'est jamais effacé quand une décision change : l'ancienne reste dans le journal, reliée à celle qui la remplace.
 
-### 1. Copier le modèle
-
-Sur GitHub : bouton **Use this template › Create a new repository**, puis récupérez votre dépôt sur votre poste
-(GitHub Desktop, ou `git clone`).
+## Lancer en développement
 
 Prérequis : Python 3.11 ou plus, Node.js 20 ou plus.
-
-### 2. Donner son nom à l'app
-
-```
-python scripts/renommer.py "Nom de l'app" --port 8110
-```
-
-Le script remplit `backend/app_info.py` (identifiant, nom, programme, port) et le titre de la page. **Le port doit
-être unique dans la suite** : 8010 (SpecGen), 8020 (DocAnalyser), 8501 (AuditErgo) et 8030 à 8080 (apps ajoutées par
-Studio Dock) sont pris. Demandez à la personne qui gère le catalogue de l'équipe.
-
-### 3. Développer
 
 ```
 pip install -r requirements-dev.txt
@@ -40,65 +35,78 @@ cd frontend && npm install && cd ..
 start_dev.bat
 ```
 
-`start_dev.bat` lance le serveur Python et l'interface sur http://localhost:5173 : chaque modification de
-l'interface s'affiche tout de suite. Sur Mac : `python backend/launcher.py --no-browser` dans un terminal,
-`cd frontend && npm run dev` dans un autre.
+Sur Mac : `python backend/launcher.py --no-browser` dans un terminal, `cd frontend && npm run dev` dans un autre, puis
+http://localhost:5173.
 
-- **Interface** : `frontend/src/App.tsx`. Gardez l'en-tête (`nn-appbar`) et le titre de page (`nn-page-head`) ;
-  utilisez les classes du design system (`bg-surface`, `text-ink`, `text-accent`, `nn-btn`, `nn-card`…) plutôt que
-  des couleurs écrites en dur.
-- **API** : `backend/main.py`, sous `/api/…`. Ne touchez pas à `/health`.
-- **IA** : `studiodock_ia.pour_app(APP_ID)` donne la connexion et le modèle réglés dans Studio Dock (exemple :
-  route `/api/ia`). Ne recopiez jamais la clé dans l'interface ni dans un journal.
-- **Tests** : `python -m pytest`. Ceux de `tests/test_contrat.py` vérifient le contrat de Studio Dock : ils doivent
-  toujours passer.
+Tests : `python -m pytest` (le modèle d'IA n'est jamais appelé : il est remplacé par un faux modèle).
+Interface : `cd frontend && npx tsc --noEmit -p . && npm run build`.
 
-### 4. Lui donner son icône
+## Modèle d'IA
 
-Remplacez les trois fichiers du dossier `icone/` : `app.svg`, `app-petit.svg` (version simplifiée pour les petites
-tailles) et `app.ico`. Pour une icône dans le style de la suite, demandez à Claude avec le skill
-« icône app suite ». Le script `scripts/fabriquer_icones.py` produit le `.ico` à partir des deux SVG.
+LogBook utilise le modèle réglé dans **Studio Dock › Réglages › Modèles d'IA** (pour l'app « logbook », sinon le modèle
+par défaut). Sans Studio Dock, un fichier `.env` à côté de `LogBook.exe` (ou à la racine du dépôt en développement)
+suffit :
 
-Seule l'icône a la couleur propre de l'app : tout le reste suit Night Navy.
+```
+API_BASE=https://…/v1
+API_KEY=…
+CA_BUNDLE=C:\chemin\vers\certificat-entreprise.crt
+MODEL=nom-du-modele
+```
 
-### 5. Fabriquer l'exe et l'ajouter au portail
+Tout service compatible OpenAI convient. La clé n'est jamais renvoyée à l'interface. Le fichier `.env` est ignoré par
+git.
+
+Ce que l'IA reçoit : le texte du document et la liste des décisions en vigueur et des points ouverts du projet (pour
+proposer « remplace » ou « tranche »). Une citation qu'elle donne mais qui n'est pas mot pour mot dans le document est
+écartée.
+
+## Où sont les données
+
+Une base SQLite, sur ce poste uniquement :
+
+| Système | Dossier |
+|---|---|
+| Windows | `%LOCALAPPDATA%\LogBook\logbook.sqlite3` |
+| Mac | `~/Library/Application Support/LogBook/logbook.sqlite3` |
+| Linux | `~/.local/share/logbook/logbook.sqlite3` |
+
+La variable `LOGBOOK_DATA` permet de choisir un autre dossier. Le texte des documents importés y est enregistré (pas
+les fichiers d'origine). Pour sauvegarder LogBook, copiez ce fichier.
+
+## Contrat de Studio Dock
+
+```
+LogBook.exe [--port 8170] [--no-browser] [--version]
+GET /health -> {"status": "ok", "app": "logbook", "name": "LogBook", "version": "x.y.z"}
+```
+
+Port réservé : **8170**. Port imposé déjà pris : sortie avec le code 2. Voir `tests/test_contrat.py`.
+
+Pour l'ajouter au portail : Studio Dock › Préparer pour l'équipe › Applications, type « S'ouvre dans le navigateur »,
+icône `icone/app.svg`.
+
+## Fabriquer l'exe
 
 ```
 build_exe.bat
 ```
 
-L'exe est dans `dist\`. Pour le diffuser :
+L'exe est dans `dist\`. Renommez-le avec sa version (`LogBook-0.1.0.exe`) avant de le déposer dans le dossier de
+l'équipe.
 
-1. Renommez-le avec sa version, par exemple `NomDeLApp-0.1.0.exe`.
-2. Dans Studio Dock, onglet **Préparer pour l'équipe › Applications**, ajoutez l'app : type « S'ouvre dans le
-   navigateur », icône `icone/app.svg`, et sa fiche (à quoi elle sert, prise en main).
-3. Déposez l'exe dans le sous-dossier de l'app, dans le dossier de l'équipe.
-
-Pour une nouvelle version : notez les changements dans `CHANGELOG.md` (« Non publié »), puis
-`python scripts/bump_version.py 0.2.0`, fabriquez l'exe et déposez-le avec son nouveau numéro.
-
-## Ce qu'il y a dans le modèle
+## Structure
 
 | Fichier | Rôle |
 |---|---|
-| `backend/app_info.py` | Identité de l'app : le seul fichier à adapter (ou `scripts/renommer.py`). |
-| `backend/launcher.py` | Point d'entrée de l'exe : contrat de Studio Dock. À ne pas modifier. |
-| `backend/main.py` | Serveur : `/health`, votre API, l'interface compilée. |
-| `backend/studiodock_ia.py` | Lecture des modèles d'IA de Studio Dock. Copie : ne pas modifier. |
-| `frontend/` | Interface React + Tailwind avec Night Navy (`night-navy` dans `package.json`). |
-| `icone/` | Icône de l'app : SVG, petite version, `.ico`. |
-| `app.spec`, `build_exe.bat`, `build_exe_mac.sh` | Fabrication de l'exe. |
-| `scripts/` | Renommer l'app, changer de version, fabriquer les icônes. |
-| `tests/` | Tests du contrat et de l'API d'exemple. |
+| `backend/main.py` | Routes `/api/…`, `/health`, interface compilée. |
+| `backend/stockage.py` | Base SQLite : projets, documents, points et leurs liens. |
+| `backend/lecture.py` | Lecture des fichiers importés (.msg, .eml, .pdf, .docx, .md, .txt). |
+| `backend/extraction.py` | Consignes à l'IA et vérification de ses propositions. |
+| `backend/ia.py` | Modèle d'IA : Studio Dock, sinon `.env`. |
+| `backend/securite.py` | Protection de l'API locale (commune à la suite). |
+| `backend/studiodock_ia.py`, `backend/launcher.py` | Copies du modèle de la suite : ne pas modifier ici. |
+| `frontend/src/` | Interface : `App.tsx` (en-tête, projets), `Journal.tsx`, `Fiche.tsx`, `Ajout.tsx`. |
+| `icone/` | Icône de l'app (marron), petite version, `.ico`, `.icns`. |
 
-## Le contrat de Studio Dock, en bref
-
-```
-NomDeLApp.exe [--port 8110] [--no-browser] [--version]
-GET /health -> {"status": "ok", "app": "<APP_ID>", "name": "<APP_NAME>", "version": "x.y.z"}
-```
-
-- `--port` imposé et déjà pris par une autre application : l'app s'arrête avec le code 2 (Studio Dock l'affiche).
-- `--no-browser` : Studio Dock ouvre lui-même le navigateur.
-- Lancée seule (double-clic), l'app prend son port par défaut, ou un port libre, et ouvre le navigateur.
-- L'`app` renvoyée par `/health` est l'identifiant de l'app dans le catalogue de Studio Dock.
+Sécurité : voir [SECURITY.md](SECURITY.md).

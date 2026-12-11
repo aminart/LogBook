@@ -15,7 +15,7 @@ sys.path.insert(0, str(RACINE / "backend"))
 from app_info import APP_ID, VERSION  # noqa: E402
 from main import app  # noqa: E402
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1")
 
 
 def _port_libre() -> int:
@@ -27,11 +27,6 @@ def _port_libre() -> int:
 def test_health_repond_avec_l_identifiant_et_la_version():
     r = client.get("/health").json()
     assert r == {"status": "ok", "app": APP_ID, "name": r["name"], "version": VERSION}
-
-
-def test_api_d_exemple():
-    assert client.post("/api/exemple", json={"texte": "deux mots"}).json()["mots"] == 2
-    assert client.post("/api/exemple", json={"texte": "  "}).status_code == 422
 
 
 def test_ia_sans_studio_dock(tmp_path, monkeypatch):
