@@ -2,6 +2,8 @@
 
 ## [Non publié]
 
+## [0.1.0] — 2026-12-11
+
 ### Ajouté
 
 - Journal du projet : décisions et points ouverts du plus récent au plus ancien, regroupés par jour, avec filtre par mot,
@@ -21,7 +23,3 @@
 
 - Une page web ouverte dans le navigateur ne peut ni lire le journal (adresse autre que 127.0.0.1 refusée) ni y écrire
   (requêtes qui modifient acceptées seulement depuis l'interface de LogBook). Voir SECURITY.md.
-
-## [0.1.0]
-
-- Première version, créée depuis le modèle d'app de la suite Studio Dock.

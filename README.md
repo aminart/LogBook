@@ -92,8 +92,19 @@ icône `icone/app.svg`.
 build_exe.bat
 ```
 
-L'exe est dans `dist\`. Renommez-le avec sa version (`LogBook-0.1.0.exe`) avant de le déposer dans le dossier de
-l'équipe.
+L'exe est dans `dist\`. Chaque release GitHub contient aussi l'exe tout prêt (`LogBook-X.Y.Z.exe`, voir « Versions »).
+
+## Versions
+
+Le numéro vit uniquement dans `VERSION`. Pour publier :
+
+1. `python scripts/bump_version.py patch|minor|major` (met à jour `VERSION`, `frontend/package.json` et date la
+   section « Non publié » du CHANGELOG) ;
+2. ouvrir une PR avec ces changements et la fusionner sur `main`.
+
+Le workflow « Release » crée alors le tag **`vX.Y.Z`** et la release (notes tirées du CHANGELOG), puis le workflow
+« Build Windows exe » y joint `LogBook-X.Y.Z.exe` et `LogBook-X.Y.Z-windows.zip`. Les PR qui ne changent pas `VERSION`
+ne publient rien. Les tests (`pytest`, `tsc`, build de l'interface) tournent sur chaque PR.
 
 ## Structure
 
